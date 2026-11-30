@@ -300,9 +300,11 @@ user's yes on the exact diff. Each run processes the whole ops repo, not only th
 - [ ] State location chosen (open question 2)
 - [x] Status-issue checkboxes (`e3424a5`), 51 tests passing
 - [ ] Tokens, walked one step at a time (user does each):
-  1. Main PAT `actions-spend-pacer` (Plan: read, Actions: read/write) ← **step given 2026-11-13**
-  2. Save it as `PACER_TOKEN` in the pacer repo's Actions secrets
-  3. State PAT `actions-spend-pacer-state` (ops only, Issues: read/write)
+  1. Main PAT `actions-spend-pacer` (Plan: read, Actions: read/write). Done 2026-11-28. Verified:
+     billing summary, workflow list, 60 private repos visible. Expires 2027-02-28 05:09Z.
+     (Form note: Plan is under the **Account** tab → Add permissions.)
+  2. Saved as `PACER_TOKEN` 2026-11-28 9:09 PM PST (05:09Z Nov 29), via a secret card.
+  3. ← **current**. State PAT `actions-spend-pacer-state` (ops only, Issues: read/write)
   4. Save it as `PACER_STATE_TOKEN` in the pacer repo's Actions secrets
 - [ ] Grant at go-live (approved; ~$9 at current numbers)
 - [ ] Schedule enabled in dry-run (needs yes)
