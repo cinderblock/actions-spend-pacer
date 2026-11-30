@@ -243,6 +243,15 @@ or (B) encrypted in the public issue with a key secret. Recommendation: A.
   `gh repo list cinderblock --visibility private --limit 300 --json name,isArchived` then
   `gh api repos/cinderblock/<r>/actions/workflows`.
 
+- **2026-11-29 11:28 PM PST (07:28Z Nov 30):** spend **$34.06** vs $30 allowance (day 30), over
+  $4.06; GitHub budget is $35. Dry run would pause 34 workflows until the Dec 1 reset
+  (4:00 PM PST Nov 30). Recommended to user: schedule on in dry-run now, go live after the reset.
+- **Bun 1.4.4 `fetch` fails TLS to api.github.com on noook** (`EPROTO: The TLS handshake failed.
+  Does the server speak TLS on this port?`); curl, gh and Node 26 work. Local CLI workaround:
+  `bun build src/cli.ts --target=node --format=esm --outfile $TEMP/pacer-cli.mjs` then
+  `node $TEMP/pacer-cli.mjs run ...`. (`node src/cli.ts` fails: type stripping rejects
+  constructor parameter properties.) The action runs on Node in GitHub, so it is unaffected.
+
 ## Implementation notes
 
 - Code: `src/` (allowance, plan/decide, state, store, billing, workflows, report, run, config,
@@ -297,17 +306,20 @@ user's yes on the exact diff. Each run processes the whole ops repo, not only th
 - [x] Grants (extra allowance, own accounting), 47 tests passing
 - [ ] User reviews dry run and answers the state-location question
 - [x] GitHub repo created and pushed (approved 2026-11-11)
-- [ ] State location chosen (open question 2)
+- [x] State location chosen: an issue in `cinderblock/ops` (user, 2026-11-13)
 - [x] Status-issue checkboxes (`e3424a5`), 51 tests passing
-- [ ] Tokens, walked one step at a time (user does each):
-  1. Main PAT `actions-spend-pacer` (Plan: read, Actions: read/write). Done 2026-11-28. Verified:
-     billing summary, workflow list, 60 private repos visible. Expires 2027-02-28 05:09Z.
+- [x] Tokens (user created each; agent verified and saved via secret cards):
+  1. Main PAT `actions-spend-pacer` (Plan: read, Actions: read/write). Verified billing summary,
+     workflow list, 60 private repos visible. Expires 2027-02-27 9:09 PM PST (2027-02-28 05:09Z).
      (Form note: Plan is under the **Account** tab → Add permissions.)
-  2. Saved as `PACER_TOKEN` 2026-11-28 9:09 PM PST (05:09Z Nov 29), via a secret card.
-  3. ← **current**. State PAT `actions-spend-pacer-state` (ops only, Issues: read/write)
-  4. Save it as `PACER_STATE_TOKEN` in the pacer repo's Actions secrets
-- [ ] Grant at go-live (approved; ~$9 at current numbers)
-- [ ] Schedule enabled in dry-run (needs yes)
+  2. Saved as `PACER_TOKEN` 2026-11-29 9:09 PM PST (05:09Z Nov 30).
+  3. State PAT `actions-spend-pacer-state`, ops only, Issues: read/write. Verified: ops issues 200,
+     ops workflows 403, another private repo 404. Expires 2027-02-27 11:27 PM PST (2027-02-28 07:27Z).
+  4. Saved as `PACER_STATE_TOKEN` 2026-11-29 11:27 PM PST (07:27Z Nov 30).
+- [ ] Grant at go-live (approved). Moot if go-live is after the Dec 1 reset (spend starts at $0).
+- [ ] Schedule enabled in dry-run (needs yes) ← **current**. Committed locally, not pushed:
+      `watchdog.yml` hourly cron (`17 * * * *`), `state-repo: cinderblock/ops`,
+      `state-token: PACER_STATE_TOKEN`. Scheduled runs are dry-run (`inputs.mode || 'dry-run'`).
 - [ ] Live mode (needs yes)
 - [ ] Public release (needs yes)
 

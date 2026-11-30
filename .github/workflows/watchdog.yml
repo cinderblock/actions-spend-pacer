@@ -2,9 +2,8 @@
 name: Spend pacer
 
 on:
-  # Schedule stays off until approved. Uncomment to enable:
-  # schedule:
-  #   - cron: "17 */3 * * *" # every 3 hours, off the top of the hour
+  schedule:
+    - cron: "17 * * * *" # hourly, off the top of the hour (free: public repo)
   workflow_dispatch:
     inputs:
       mode:
@@ -36,3 +35,6 @@ jobs:
           resume-headroom: "0.50"
           timezone: America/Los_Angeles
           redact: auto
+          # The status issue (real names, checkboxes) lives in private ops.
+          state-repo: cinderblock/ops
+          state-token: ${{ secrets.PACER_STATE_TOKEN }}
