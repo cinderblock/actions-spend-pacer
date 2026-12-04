@@ -317,10 +317,13 @@ user's yes on the exact diff. Each run processes the whole ops repo, not only th
      ops workflows 403, another private repo 404. Expires 2027-02-27 11:27 PM PST (2027-02-28 07:27Z).
   4. Saved as `PACER_STATE_TOKEN` 2026-11-29 11:27 PM PST (07:27Z Nov 30).
 - [ ] Grant at go-live (approved). Moot if go-live is after the Dec 1 reset (spend starts at $0).
-- [ ] Schedule enabled in dry-run (needs yes) ← **current**. Committed locally, not pushed:
+- [x] Schedule enabled in dry-run (yes 2026-12-03; pushed `e34380b`). First dispatched dry run
+      2026-12-03 ([run](https://github.com/cinderblock/actions-spend-pacer/actions/runs/47333150389)):
+      success; spend $0.00 net vs $4 allowance (gross $5.91 so far, all covered by included
+      minutes); 60 repos, 42 workflows, 0 unreadable. Config:
       `watchdog.yml` hourly cron (`17 * * * *`), `state-repo: cinderblock/ops`,
       `state-token: PACER_STATE_TOKEN`. Scheduled runs are dry-run (`inputs.mode || 'dry-run'`).
-- [ ] Live mode (needs yes)
+- [ ] Live mode (needs yes) ← **current**: change the scheduled default to `live`.
 - [ ] Public release (needs yes)
 
 ## Open questions for the user
