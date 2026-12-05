@@ -39,6 +39,9 @@ export function parseConfig(get: (name: string) => string | undefined, defaults:
   const allowance = { dailyRate, monthlyBudget };
   validateAllowanceConfig(allowance);
 
+  const measure = (s("measure") ?? "net").toLowerCase();
+  if (measure !== "net" && measure !== "gross") throw new Error(`measure must be net or gross, got "${measure}".`);
+
   const mode = (s("mode") ?? "dry-run").toLowerCase();
   if (mode !== "dry-run" && mode !== "live") throw new Error(`mode must be dry-run or live, got "${mode}".`);
 
@@ -55,6 +58,7 @@ export function parseConfig(get: (name: string) => string | undefined, defaults:
     owner,
     ownerType,
     allowance,
+    measure,
     headroom: num("resume-headroom") ?? 0.5,
     controlHours: positiveHours(num("control-hours") ?? 4),
     repos,

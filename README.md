@@ -16,6 +16,21 @@ hard wall: once that trips, every hosted job stops until the month resets.
 
 > **Status:** pre-release. Not yet published to the Marketplace.
 
+### Pacing the free quota instead of the bill
+
+By default the pacer watches **net** spend, so it does nothing while the plan's included
+minutes last. To make the included minutes last the whole month instead, set
+`measure: gross` and `monthly-budget` to the quota's value:
+
+| Plan | Included minutes | `monthly-budget` |
+| --- | --- | --- |
+| GitHub Free | 2,000 | `12` |
+| GitHub Pro | 3,000 | `18` |
+
+(At $0.006 per Linux minute. Windows and macOS minutes cost more, so they use the quota
+faster.) `gross` counts runner minutes in private repos at list price. Public-repo minutes
+are free and artifact storage has its own quota, so neither counts.
+
 ## Honest limitations
 
 - **It's a soft cap.** GitHub's billing data lags by hours, and the pacer only checks on
@@ -163,6 +178,7 @@ See [action.yml](action.yml). The main ones:
 | --- | --- | --- |
 | `daily-rate` | `1` | USD per UTC day. Allowance = rate × day of month. |
 | `monthly-budget` | | Alternative: prorated monthly amount. |
+| `measure` | `net` | `gross` paces free-quota use instead of the bill (see above). |
 | `resume-headroom` | `0.50` | Resume only once spend is this far under the allowance. |
 | `repos` | `all-private` | Or a list of repo names. |
 | `allow-list` | | Never pause: `repo` or `repo/workflow.yml`, one per line. |

@@ -44,6 +44,7 @@ const cfg = (over: Partial<Config> = {}): Config => ({
   owner: "me",
   ownerType: "user",
   allowance: { dailyRate: 1 },
+  measure: "net",
   headroom: 0.5,
   repos: "all-private",
   allowList: [],

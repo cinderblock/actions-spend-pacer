@@ -21,6 +21,9 @@ inputs:
   daily-rate:
     description: Allowance in USD per UTC day of the month (allowance = rate × day). Default 1 when monthly-budget is unset.
     required: false
+  measure:
+    description: "`net` paces billed spend (after included minutes). `gross` paces private-repo runner minutes at list price, i.e. use of the free quota: with monthly-budget set to the quota's value (GitHub Free 2,000 min ≈ 12, Pro 3,000 min ≈ 18) the month stays inside the free tier."
+    default: net
   monthly-budget:
     description: Alternative to daily-rate. USD per month, prorated by day.
     required: false

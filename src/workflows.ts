@@ -9,6 +9,18 @@ interface ApiRepo {
   owner: { login: string };
 }
 
+/** Every non-public repo of the owner the token can see, archived ones included. */
+export async function privateRepos(gh: GitHub, ownerType: OwnerType, owner: string): Promise<ApiRepo[]> {
+  const path =
+    ownerType === "org"
+      ? `/orgs/${owner}/repos?type=all&per_page=100`
+      : `/user/repos?affiliation=owner&visibility=private&per_page=100`;
+  const all = await gh.paginate<ApiRepo>(path, (p) => p);
+  return all
+    .filter((r) => r.owner.login.toLowerCase() === owner.toLowerCase())
+    .filter((r) => (r.visibility ? r.visibility !== "public" : r.private));
+}
+
 /**
  * Repos to govern. `all-private` means every non-public, non-archived repo of the owner
  * that the token can see. A fine-grained PAT only sees the repos it was granted, so the
@@ -21,14 +33,8 @@ export async function governedRepos(
   repos: "all-private" | string[],
 ): Promise<string[]> {
   if (repos !== "all-private") return [...new Set(repos.map((r) => r.replace(/^[^/]+\//, "")))];
-  const path =
-    ownerType === "org"
-      ? `/orgs/${owner}/repos?type=all&per_page=100`
-      : `/user/repos?affiliation=owner&visibility=private&per_page=100`;
-  const all = await gh.paginate<ApiRepo>(path, (p) => p);
-  return all
-    .filter((r) => r.owner.login.toLowerCase() === owner.toLowerCase())
-    .filter((r) => (r.visibility ? r.visibility !== "public" : r.private) && !r.archived)
+  return (await privateRepos(gh, ownerType, owner))
+    .filter((r) => !r.archived)
     .map((r) => r.name)
     .sort((a, b) => a.localeCompare(b));
 }

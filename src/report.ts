@@ -78,7 +78,11 @@ export function headline(r: Pick<ReportInput, "spend" | "allowance" | "decision"
       : decision.status === "under"
         ? `under by ${usd(-diff)}`
         : `within the resume headroom (${usd(-diff)} under)`;
-  return `Month-to-date Actions spend **${usd(spend.total)}** vs allowance ${line}: ${where}.`;
+  const what =
+    spend.measure === "gross"
+      ? "Month-to-date private-repo Actions minutes at list price (draws on the free quota)"
+      : "Month-to-date Actions spend";
+  return `${what} **${usd(spend.total)}** vs allowance ${line}: ${where}.`;
 }
 
 export function renderReport(r: ReportInput): string {

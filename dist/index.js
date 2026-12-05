@@ -18092,6 +18092,9 @@ function parseConfig(get, defaults) {
   const dailyRate = num("daily-rate") ?? (monthlyBudget === undefined ? 1 : undefined);
   const allowance = { dailyRate, monthlyBudget };
   validateAllowanceConfig(allowance);
+  const measure = (s("measure") ?? "net").toLowerCase();
+  if (measure !== "net" && measure !== "gross")
+    throw new Error(`measure must be net or gross, got "${measure}".`);
   const mode = (s("mode") ?? "dry-run").toLowerCase();
   if (mode !== "dry-run" && mode !== "live")
     throw new Error(`mode must be dry-run or live, got "${mode}".`);
@@ -18105,6 +18108,7 @@ function parseConfig(get, defaults) {
     owner,
     ownerType,
     allowance,
+    measure,
     headroom: num("resume-headroom") ?? 0.5,
     controlHours: positiveHours(num("control-hours") ?? 4),
     repos,
@@ -18214,7 +18218,8 @@ function headline(r) {
   const granted = grantTotal(decision.grants);
   const line = granted ? `**${usd(decision.effectiveAllowance)}** (${usd(a.amount)} for UTC day ${a.day} of ${a.daysInMonth} × ${usd(a.perDay)}/day, + ${usd(granted)} granted)` : `**${usd(a.amount)}** (UTC day ${a.day} of ${a.daysInMonth} × ${usd(a.perDay)}/day)`;
   const where = decision.status === "over" ? `**over by ${usd(diff)}**` : decision.status === "under" ? `under by ${usd(-diff)}` : `within the resume headroom (${usd(-diff)} under)`;
-  return `Month-to-date Actions spend **${usd(spend.total)}** vs allowance ${line}: ${where}.`;
+  const what = spend.measure === "gross" ? "Month-to-date private-repo Actions minutes at list price (draws on the free quota)" : "Month-to-date Actions spend";
+  return `${what} **${usd(spend.total)}** vs allowance ${line}: ${where}.`;
 }
 function renderReport(r) {
   const n = namer(r.owner, r.redact);
@@ -18325,29 +18330,35 @@ function usagePath(ownerType, owner, year, month) {
   const base = ownerType === "org" ? `/organizations/${owner}` : `/users/${owner}`;
   return `${base}/settings/billing/usage?year=${year}&month=${month}`;
 }
-function summarizeUsage(items, year, month) {
+function summarizeUsage(items, year, month, opts = { measure: "net" }) {
   const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-  const spend = { total: 0, byRepo: {}, bySku: {}, byDay: {} };
+  const spend = { measure: opts.measure, total: 0, byRepo: {}, bySku: {}, byDay: {} };
+  const gross = opts.measure === "gross";
+  if (gross && !opts.privateRepos)
+    throw new Error("gross measure needs the list of private repos.");
+  const priv = new Set([...opts.privateRepos ?? []].map((r) => r.toLowerCase()));
   const add = (m, k, v) => m[k] = roundCents((m[k] ?? 0) + v);
   for (const i of items) {
     if (i.product?.toLowerCase() !== "actions" || !i.date?.startsWith(prefix))
       continue;
-    const net = Number(i.netAmount) || 0;
-    spend.total += net;
-    if (net === 0)
+    if (gross && (i.unitType?.toLowerCase() !== "minutes" || !priv.has((i.repositoryName ?? "").toLowerCase())))
       continue;
-    add(spend.byRepo, i.repositoryName || "(no repository)", net);
-    add(spend.bySku, i.sku, net);
-    add(spend.byDay, i.date.slice(0, 10), net);
+    const v = Number(gross ? i.grossAmount : i.netAmount) || 0;
+    spend.total += v;
+    if (v === 0)
+      continue;
+    add(spend.byRepo, i.repositoryName || "(no repository)", v);
+    add(spend.bySku, i.sku, v);
+    add(spend.byDay, i.date.slice(0, 10), v);
   }
   spend.total = roundCents(spend.total);
   return spend;
 }
-async function fetchSpend(gh, ownerType, owner, year, month) {
+async function fetchSpend(gh, ownerType, owner, year, month, opts = { measure: "net" }) {
   const res = await gh.request("GET", usagePath(ownerType, owner, year, month));
   if (!Array.isArray(res?.usageItems))
     throw new Error("Billing usage response has no usageItems array.");
-  return summarizeUsage(res.usageItems, year, month);
+  return summarizeUsage(res.usageItems, year, month, opts);
 }
 
 // src/controls.ts
@@ -18483,12 +18494,15 @@ function decide(input) {
 }
 
 // src/workflows.ts
+async function privateRepos(gh, ownerType, owner) {
+  const path = ownerType === "org" ? `/orgs/${owner}/repos?type=all&per_page=100` : `/user/repos?affiliation=owner&visibility=private&per_page=100`;
+  const all = await gh.paginate(path, (p) => p);
+  return all.filter((r) => r.owner.login.toLowerCase() === owner.toLowerCase()).filter((r) => r.visibility ? r.visibility !== "public" : r.private);
+}
 async function governedRepos(gh, ownerType, owner, repos) {
   if (repos !== "all-private")
     return [...new Set(repos.map((r) => r.replace(/^[^/]+\//, "")))];
-  const path = ownerType === "org" ? `/orgs/${owner}/repos?type=all&per_page=100` : `/user/repos?affiliation=owner&visibility=private&per_page=100`;
-  const all = await gh.paginate(path, (p) => p);
-  return all.filter((r) => r.owner.login.toLowerCase() === owner.toLowerCase()).filter((r) => (r.visibility ? r.visibility !== "public" : r.private) && !r.archived).map((r) => r.name).sort((a, b) => a.localeCompare(b));
+  return (await privateRepos(gh, ownerType, owner)).filter((r) => !r.archived).map((r) => r.name).sort((a, b) => a.localeCompare(b));
 }
 async function listWorkflows(gh, owner, repo) {
   const raw = await gh.paginate(`/repos/${owner}/${repo}/actions/workflows?per_page=100`, (p) => p.workflows ?? []);
@@ -18518,7 +18532,8 @@ async function setEnabled(gh, owner, repo, id, enabled) {
 async function run(cfg, deps) {
   const { gh, store, now, log } = deps;
   const a = allowanceAt(now, cfg.allowance);
-  const spend = await fetchSpend(gh, cfg.ownerType, cfg.owner, a.year, a.month);
+  const priv = cfg.measure === "gross" ? (await privateRepos(gh, cfg.ownerType, cfg.owner)).map((r) => r.name) : undefined;
+  const spend = await fetchSpend(gh, cfg.ownerType, cfg.owner, a.year, a.month, { measure: cfg.measure, privateRepos: priv });
   log(`Spend ${spend.total.toFixed(2)} vs allowance ${a.amount.toFixed(2)}`);
   const loaded = await store.load();
   const { state, applied: ticks } = applyTicks(loaded, store.controls?.() ?? [], cfg.owner, now, cfg.controlHours ?? 4);

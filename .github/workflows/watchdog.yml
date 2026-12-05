@@ -31,7 +31,10 @@ jobs:
         with:
           token: ${{ secrets.PACER_TOKEN }}
           mode: ${{ inputs.mode || 'dry-run' }}
-          daily-rate: "1.00"
+          # Stay inside GitHub Free's included minutes all month: pace private-repo
+          # minutes at list price against the quota's value (2,000 min ≈ $12).
+          measure: gross
+          monthly-budget: "12"
           resume-headroom: "0.50"
           timezone: America/Los_Angeles
           redact: auto

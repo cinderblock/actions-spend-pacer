@@ -55,6 +55,15 @@ Background: the ops thread "Boot-check app images before Renovate deploys them"
 - **Governed set: all private repos**, until decided otherwise.
 - **Resume headroom: $0.50.**
 
+## Goal clarified (2026-12-05)
+
+User: "The goal is to be able to keep using the free tier over the whole month." So the pacer
+now paces **private-repo gross minutes against the free quota** (`measure: gross`,
+`monthly-budget: 12`, ≈ $0.39/day in a 31-day month), replacing $1/day of net spend.
+Evidence (billing API, private repos only, storage excluded): Nov gross $43.67, net $22.86;
+the quota ran out on Nov 7 when cumulative gross reached ~$13 → quota ≈ $12 (2,000 min × $0.006).
+Plan `free`. Dec 1–5 gross $0.93 vs $1.94 line. Public-repo minutes show as fully discounted.
+
 ## Answers recorded (2026-11-11 ~7:15 PM PST (03:15Z Nov 12))
 
 - **GitHub budget raised to $35 for November** by the user. Hard stop no longer imminent.

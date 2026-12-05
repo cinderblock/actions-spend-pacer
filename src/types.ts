@@ -1,4 +1,5 @@
 export type OwnerType = "user" | "org";
+export type Measure = "net" | "gross";
 export type Mode = "dry-run" | "live";
 
 /** A workflow in a governed repo, as reported by the Actions API. */

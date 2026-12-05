@@ -79,6 +79,22 @@ describe("summarizeUsage", () => {
     expect(s.byDay["2026-11-10"]).toBe(9.938);
     expect(s.bySku["Actions macOS 3-core"]).toBe(9.938);
   });
+  test("gross: private-repo minutes at list price, before the free quota", () => {
+    const g = (repo: string, gross: number, net: number, unitType = "Minutes") => ({
+      ...item("2026-12-02T00:00:00Z", "actions", net, repo),
+      grossAmount: gross,
+      unitType,
+    });
+    const s = summarizeUsage(
+      [g("ops", 0.5, 0), g("Ops", 0.25, 0.25), g("public-lib", 9, 0), g("ops", 3, 0, "GigabyteHours"), g("", 1, 0)],
+      2026,
+      12,
+      { measure: "gross", privateRepos: ["OPS"] },
+    );
+    expect(s.measure).toBe("gross");
+    expect(s.total).toBe(0.75);
+    expect(() => summarizeUsage([], 2026, 12, { measure: "gross" })).toThrow();
+  });
   test("always passes year and month", () => {
     expect(usagePath("user", "me", 2026, 11)).toBe("/users/me/settings/billing/usage?year=2026&month=11");
     expect(usagePath("org", "acme", 2026, 1)).toBe("/organizations/acme/settings/billing/usage?year=2026&month=1");
