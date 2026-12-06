@@ -30,7 +30,8 @@ jobs:
       - uses: ./
         with:
           token: ${{ secrets.PACER_TOKEN }}
-          mode: ${{ inputs.mode || 'dry-run' }}
+          # Scheduled runs are live; a manual dispatch defaults to a dry run.
+          mode: ${{ inputs.mode || 'live' }}
           # Stay inside GitHub Free's included minutes all month: pace private-repo
           # minutes at list price against the quota's value (2,000 min ≈ $12).
           measure: gross
