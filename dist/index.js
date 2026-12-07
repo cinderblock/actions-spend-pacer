@@ -18795,7 +18795,7 @@ async function keepalive(token) {
   const file = m[2].split("/").pop();
   try {
     await new GitHub(token).request("PUT", `/repos/${m[1]}/actions/workflows/${file}/enable`);
-    info(`Keepalive: re-enabled ${m[1]}/${file}.`);
+    info(`Keepalive: refreshed ${m[1]}/${file} so its schedule never lapses.`);
   } catch (e) {
     warning(`Keepalive failed (needs actions: write on the workflow token): ${e.message}`);
   }
