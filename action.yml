@@ -24,6 +24,9 @@ inputs:
   measure:
     description: "`net` paces billed spend (after included minutes). `gross` paces private-repo runner minutes at list price, i.e. use of the free quota: with monthly-budget set to the quota's value (GitHub Free 2,000 min ≈ 12, Pro 3,000 min ≈ 18) the month stays inside the free tier."
     default: net
+  pause-scope:
+    description: "`spenders` pauses only repos that ran Actions minutes this month; `all` pauses every governed repo when over."
+    default: spenders
   monthly-budget:
     description: Alternative to daily-rate. USD per month, prorated by day.
     required: false

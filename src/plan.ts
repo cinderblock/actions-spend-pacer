@@ -19,6 +19,11 @@ export interface DecideInput {
   state: State;
   allowList: string[];
   includeDynamic: boolean;
+  /**
+   * When set, only workflows in these repos (lowercase names) are paused: repos that ran
+   * Actions minutes this month. The rest are skipped as "no spend this month".
+   */
+  spenders?: ReadonlySet<string>;
 }
 
 export interface Dropped {
@@ -28,7 +33,7 @@ export interface Dropped {
 
 export interface Skipped {
   workflow: Workflow;
-  reason: "allow-list" | "override" | "dynamic" | "not active";
+  reason: "allow-list" | "override" | "dynamic" | "not active" | "no spend this month";
 }
 
 export interface Decision {
@@ -114,7 +119,10 @@ export function decide(input: DecideInput): Decision {
     else if (allowListed(wf)) skipped.push({ workflow: wf, reason: "allow-list" });
     else if (overridden(wf)) skipped.push({ workflow: wf, reason: "override" });
     else if (wf.state !== "active") skipped.push({ workflow: wf, reason: "not active" });
-    else if (status === "over") toPause.push(wf);
+    else if (status === "over") {
+      if (input.spenders && !input.spenders.has(wf.repo.toLowerCase())) skipped.push({ workflow: wf, reason: "no spend this month" });
+      else toPause.push(wf);
+    }
   }
 
   return { status, toPause, toResume, stillPaused, dropped, skipped, overrides, grants, effectiveAllowance: allowance };

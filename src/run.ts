@@ -5,7 +5,7 @@ import type { GitHub } from "./github.ts";
 import { decide, key, type Decision } from "./plan.ts";
 import { type Outcome, namer, renderReport } from "./report.ts";
 import type { StateStore } from "./store.ts";
-import type { AllowanceConfig, Measure, Mode, OwnerType, PausedEntry, State } from "./types.ts";
+import type { AllowanceConfig, Measure, Mode, OwnerType, PauseScope, PausedEntry, State } from "./types.ts";
 import { governedRepos, inventory, privateRepos, setEnabled } from "./workflows.ts";
 
 export interface Config {
@@ -18,6 +18,8 @@ export interface Config {
   repos: "all-private" | string[];
   allowList: string[];
   includeDynamic: boolean;
+  /** `spenders`: pause only repos that ran Actions minutes this month. `all`: every governed repo. */
+  pauseScope: PauseScope;
   mode: Mode;
   timezone: string;
   redact: boolean;
@@ -69,6 +71,7 @@ export async function run(cfg: Config, deps: Deps): Promise<RunResult> {
     state,
     allowList: cfg.allowList,
     includeDynamic: cfg.includeDynamic,
+    spenders: cfg.pauseScope === "spenders" ? new Set(spend.activeRepos) : undefined,
   });
 
   const reportFor = (outcome?: Outcome, redact = cfg.redact) =>

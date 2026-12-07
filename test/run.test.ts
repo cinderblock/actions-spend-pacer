@@ -13,7 +13,7 @@ interface FakeWf {
 }
 
 /** A tiny fake of the GitHub endpoints the pacer uses. */
-function fakeGitHub(opts: { spend: number; repos: Record<string, FakeWf[]>; failToggle?: number[] }) {
+function fakeGitHub(opts: { spend: number; repos: Record<string, FakeWf[]>; failToggle?: number[]; usage?: object[] }) {
   const calls: string[] = [];
   const fetchImpl = async (url: string, init: RequestInit) => {
     const u = new URL(url);
@@ -22,7 +22,11 @@ function fakeGitHub(opts: { spend: number; repos: Record<string, FakeWf[]>; fail
     const json = (body: unknown, status = 200) =>
       new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     if (u.pathname === "/users/me/settings/billing/usage")
-      return json({ usageItems: [{ date: "2026-11-10T00:00:00Z", product: "actions", sku: "Actions Linux", netAmount: opts.spend, repositoryName: "app" }] });
+      return json({
+        usageItems: opts.usage ?? [
+          { date: "2026-11-10T00:00:00Z", product: "actions", sku: "Actions Linux", netAmount: opts.spend, repositoryName: "app" },
+        ],
+      });
     if (u.pathname === "/user/repos")
       return json(Object.keys(opts.repos).map((name) => ({ name, private: true, archived: false, owner: { login: "me" } })));
     const m = /^\/repos\/me\/([^/]+)\/actions\/workflows(?:\/(\d+)\/(enable|disable))?$/.exec(u.pathname);
@@ -49,6 +53,7 @@ const cfg = (over: Partial<Config> = {}): Config => ({
   repos: "all-private",
   allowList: [],
   includeDynamic: false,
+  pauseScope: "all",
   mode: "live",
   timezone: "America/Los_Angeles",
   redact: false,
@@ -145,6 +150,27 @@ describe("run", () => {
     const r = await run(cfg({ redact: true }), { gh, store: new MemoryStore(state), now, log });
     expect(r.report).not.toMatch(/secret|launch|Launch/i);
     expect(r.report).toContain(redactRepo("me", "secret-project"));
+  });
+
+  test("pause-scope spenders: repos that ran nothing this month are left alone", async () => {
+    const repos = {
+      app: [{ id: 1, path: ".github/workflows/ci.yml", name: "CI", state: "active" }],
+      idle: [{ id: 2, path: ".github/workflows/ci.yml", name: "CI", state: "active" }],
+    };
+    const minutes = (repo: string, quantity: number, net: number) => ({
+      date: "2026-11-10T00:00:00Z",
+      product: "actions",
+      sku: "Actions Linux",
+      unitType: "Minutes",
+      quantity,
+      netAmount: net,
+      repositoryName: repo,
+    });
+    const { gh } = fakeGitHub({ spend: 0, repos, usage: [minutes("App", 3000, 20), minutes("idle", 0, 0)] });
+    const r = await run(cfg({ pauseScope: "spenders" }), { gh, store: new MemoryStore(), now, log });
+    expect(r.outcome?.paused.map((w) => w.repo)).toEqual(["app"]);
+    expect(r.decision.skipped.map((s) => [s.workflow.repo, s.reason])).toEqual([["idle", "no spend this month"]]);
+    expect(repos.idle[0]!.state).toBe("active");
   });
 
   test("private state repo: issue shows real names, public summary stays redacted", async () => {

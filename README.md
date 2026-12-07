@@ -39,7 +39,9 @@ are free and artifact storage has its own quota, so neither counts.
 - **Disabling isn't cancelling.** Runs that are in progress (and possibly already queued) when
   a workflow is disabled still finish.
 - **It only works at the workflow level.** It can't throttle a single expensive job. It
-  pauses whole workflows, and by default every one in every private repo it governs.
+  pauses whole workflows: by default every one in each governed repo that ran Actions
+  minutes this month (`pause-scope: spenders`). `pause-scope: all` pauses repos with no
+  spend too.
 - **GitHub-managed `dynamic/` workflows** (Dependabot, Copilot, code scanning) are skipped by
   default. Opt in with `include-dynamic: true`.
 
@@ -179,6 +181,7 @@ See [action.yml](action.yml). The main ones:
 | `daily-rate` | `1` | USD per UTC day. Allowance = rate × day of month. |
 | `monthly-budget` | | Alternative: prorated monthly amount. |
 | `measure` | `net` | `gross` paces free-quota use instead of the bill (see above). |
+| `pause-scope` | `spenders` | `all` also pauses repos that ran nothing this month. |
 | `resume-headroom` | `0.50` | Resume only once spend is this far under the allowance. |
 | `repos` | `all-private` | Or a list of repo names. |
 | `allow-list` | | Never pause: `repo` or `repo/workflow.yml`, one per line. |

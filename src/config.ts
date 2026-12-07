@@ -41,6 +41,9 @@ export function parseConfig(get: (name: string) => string | undefined, defaults:
 
   const measure = (s("measure") ?? "net").toLowerCase();
   if (measure !== "net" && measure !== "gross") throw new Error(`measure must be net or gross, got "${measure}".`);
+  const pauseScope = (s("pause-scope") ?? "spenders").toLowerCase();
+  if (pauseScope !== "spenders" && pauseScope !== "all")
+    throw new Error(`pause-scope must be spenders or all, got "${pauseScope}".`);
 
   const mode = (s("mode") ?? "dry-run").toLowerCase();
   if (mode !== "dry-run" && mode !== "live") throw new Error(`mode must be dry-run or live, got "${mode}".`);
@@ -64,6 +67,7 @@ export function parseConfig(get: (name: string) => string | undefined, defaults:
     repos,
     allowList: list("allow-list"),
     includeDynamic: bool("include-dynamic", false),
+    pauseScope,
     mode,
     timezone,
     redact,

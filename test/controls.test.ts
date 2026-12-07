@@ -46,6 +46,7 @@ describe("ticking boxes in the status issue", () => {
     repos: "all-private",
     allowList: [],
     includeDynamic: false,
+    pauseScope: "all",
     mode: "live",
     timezone: "UTC",
     redact: false,

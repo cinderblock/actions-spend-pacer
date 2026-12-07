@@ -19,6 +19,8 @@ export interface Spend {
   /** Month-to-date total for `measure`, USD. */
   total: number;
   byRepo: Record<string, number>;
+  /** Repos (lowercase names) that ran any Actions minutes this month, whatever the measure. */
+  activeRepos: string[];
   bySku: Record<string, number>;
   /** Keyed by UTC date, YYYY-MM-DD. */
   byDay: Record<string, number>;
@@ -52,13 +54,16 @@ export function summarizeUsage(
   opts: MeasureOptions = { measure: "net" },
 ): Spend {
   const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-  const spend: Spend = { measure: opts.measure, total: 0, byRepo: {}, bySku: {}, byDay: {} };
+  const spend: Spend = { measure: opts.measure, total: 0, byRepo: {}, activeRepos: [], bySku: {}, byDay: {} };
+  const active = new Set<string>();
   const gross = opts.measure === "gross";
   if (gross && !opts.privateRepos) throw new Error("gross measure needs the list of private repos.");
   const priv = new Set([...(opts.privateRepos ?? [])].map((r) => r.toLowerCase()));
   const add = (m: Record<string, number>, k: string, v: number) => (m[k] = roundCents((m[k] ?? 0) + v));
   for (const i of items) {
     if (i.product?.toLowerCase() !== "actions" || !i.date?.startsWith(prefix)) continue;
+    if (i.repositoryName && i.unitType?.toLowerCase() === "minutes" && Number(i.quantity) > 0)
+      active.add(i.repositoryName.toLowerCase());
     if (gross && (i.unitType?.toLowerCase() !== "minutes" || !priv.has((i.repositoryName ?? "").toLowerCase()))) continue;
     const v = Number(gross ? i.grossAmount : i.netAmount) || 0;
     spend.total += v;
@@ -68,6 +73,7 @@ export function summarizeUsage(
     add(spend.byDay, i.date.slice(0, 10), v);
   }
   spend.total = roundCents(spend.total);
+  spend.activeRepos = [...active].sort();
   return spend;
 }
 

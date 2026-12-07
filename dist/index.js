@@ -18095,6 +18095,9 @@ function parseConfig(get, defaults) {
   const measure = (s("measure") ?? "net").toLowerCase();
   if (measure !== "net" && measure !== "gross")
     throw new Error(`measure must be net or gross, got "${measure}".`);
+  const pauseScope = (s("pause-scope") ?? "spenders").toLowerCase();
+  if (pauseScope !== "spenders" && pauseScope !== "all")
+    throw new Error(`pause-scope must be spenders or all, got "${pauseScope}".`);
   const mode = (s("mode") ?? "dry-run").toLowerCase();
   if (mode !== "dry-run" && mode !== "live")
     throw new Error(`mode must be dry-run or live, got "${mode}".`);
@@ -18114,6 +18117,7 @@ function parseConfig(get, defaults) {
     repos,
     allowList: list("allow-list"),
     includeDynamic: bool("include-dynamic", false),
+    pauseScope,
     mode,
     timezone,
     redact,
@@ -18332,7 +18336,8 @@ function usagePath(ownerType, owner, year, month) {
 }
 function summarizeUsage(items, year, month, opts = { measure: "net" }) {
   const prefix = `${year}-${String(month).padStart(2, "0")}-`;
-  const spend = { measure: opts.measure, total: 0, byRepo: {}, bySku: {}, byDay: {} };
+  const spend = { measure: opts.measure, total: 0, byRepo: {}, activeRepos: [], bySku: {}, byDay: {} };
+  const active = new Set;
   const gross = opts.measure === "gross";
   if (gross && !opts.privateRepos)
     throw new Error("gross measure needs the list of private repos.");
@@ -18341,6 +18346,8 @@ function summarizeUsage(items, year, month, opts = { measure: "net" }) {
   for (const i of items) {
     if (i.product?.toLowerCase() !== "actions" || !i.date?.startsWith(prefix))
       continue;
+    if (i.repositoryName && i.unitType?.toLowerCase() === "minutes" && Number(i.quantity) > 0)
+      active.add(i.repositoryName.toLowerCase());
     if (gross && (i.unitType?.toLowerCase() !== "minutes" || !priv.has((i.repositoryName ?? "").toLowerCase())))
       continue;
     const v = Number(gross ? i.grossAmount : i.netAmount) || 0;
@@ -18352,6 +18359,7 @@ function summarizeUsage(items, year, month, opts = { measure: "net" }) {
     add(spend.byDay, i.date.slice(0, 10), v);
   }
   spend.total = roundCents(spend.total);
+  spend.activeRepos = [...active].sort();
   return spend;
 }
 async function fetchSpend(gh, ownerType, owner, year, month, opts = { measure: "net" }) {
@@ -18487,8 +18495,12 @@ function decide(input) {
       skipped.push({ workflow: wf, reason: "override" });
     else if (wf.state !== "active")
       skipped.push({ workflow: wf, reason: "not active" });
-    else if (status === "over")
-      toPause.push(wf);
+    else if (status === "over") {
+      if (input.spenders && !input.spenders.has(wf.repo.toLowerCase()))
+        skipped.push({ workflow: wf, reason: "no spend this month" });
+      else
+        toPause.push(wf);
+    }
   }
   return { status, toPause, toResume, stillPaused, dropped, skipped, overrides, grants, effectiveAllowance: allowance };
 }
@@ -18550,7 +18562,8 @@ async function run(cfg, deps) {
     failedRepos: new Set(inv.failedRepos.keys()),
     state,
     allowList: cfg.allowList,
-    includeDynamic: cfg.includeDynamic
+    includeDynamic: cfg.includeDynamic,
+    spenders: cfg.pauseScope === "spenders" ? new Set(spend.activeRepos) : undefined
   });
   const reportFor = (outcome, redact = cfg.redact) => renderReport({
     now,

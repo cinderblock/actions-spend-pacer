@@ -25,6 +25,7 @@ const { positionals, values } = parseArgs({
     "daily-rate": { type: "string" },
     "monthly-budget": { type: "string" },
     measure: { type: "string" },
+    "pause-scope": { type: "string" },
     "resume-headroom": { type: "string" },
     repos: { type: "string" },
     "allow-list": { type: "string", multiple: true },
@@ -44,7 +45,7 @@ const { positionals, values } = parseArgs({
   },
 });
 
-const usage = `actions-spend-pacer run [--owner o] [--daily-rate 1 | --monthly-budget 30] [--measure net|gross] [--resume-headroom 0.5]
+const usage = `actions-spend-pacer run [--owner o] [--daily-rate 1 | --monthly-budget 30] [--measure net|gross] [--pause-scope spenders|all] [--resume-headroom 0.5]
                         [--repos a,b | all-private] [--allow-list repo/ci.yml ...] [--include-dynamic]
                         [--timezone America/Los_Angeles] [--redact] [--state-repo o/r] [--json]
                         [--grant 5]      (dry-run what-if: pretend $5 more is granted)
