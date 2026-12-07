@@ -291,6 +291,26 @@ Idea: have ops `renovate.yml` also run when the dependency dashboard (ops#11) is
 user, so a tick acts at once. It's an ops change: belongs to the ops/Renovate work, needs the
 user's yes on the exact diff. Each run processes the whole ops repo, not only the ticked item.
 
+Draft (2026-12-07, awaiting yes; not applied). Dashboard is ops#11, author
+`cinderblock-renovate[bot]`, boxes look like `- [ ] <!-- approve-branch=… -->`. An ops-only run
+takes ~2 min (≈ $0.012). The job filter skips Renovate's own dashboard rewrites (no loop) and the
+pacer's status issue (different author):
+
+```yaml
+on:
+  # A tick on the Renovate dashboard acts now, not at the next scheduled run.
+  issues:
+    types: [edited]
+jobs:
+  renovate:
+    if: >-
+      vars.RENOVATE_APP_CLIENT_ID != '' && (github.event_name != 'issues' || (
+      github.event.issue.user.login == 'cinderblock-renovate[bot]'
+      && github.event.sender.login == github.repository_owner
+      && contains(github.event.issue.body, '- [x] <!--')))
+```
+Plus the header comment: "a dashboard tick" joins the ops-only runs.
+
 ## Plan / steps
 
 1. Plan doc + proposed name/layout → user yes. **Done.**
