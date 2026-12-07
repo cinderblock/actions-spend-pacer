@@ -354,7 +354,11 @@ Plus the header comment: "a dashboard tick" joins the ops-only runs.
       `state-token: PACER_STATE_TOKEN`. Scheduled runs are dry-run (`inputs.mode || 'dry-run'`).
 - [x] Live mode (yes 2026-12-05): scheduled runs default to `live`; manual dispatch still
       defaults to dry-run.
-- [ ] Public release (needs yes) ← **next**
+- [ ] Public release (yes 2026-12-07) ← **current**. Gemini review applied (`819bfb4`); it also
+      found the day-1 headroom trap, fixed in `2267b21`. Tags `v1.0.0` and `v1` pushed at `819bfb4`;
+      draft release made. User step: publish the draft with the Marketplace box ticked.
+      Not done: `gate-manager` appears once in plan history (not in the tree); removal needs a
+      history rewrite, so left alone unless the user asks.
 
 ## Open questions for the user
 
