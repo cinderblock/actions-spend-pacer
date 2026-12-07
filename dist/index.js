@@ -18455,10 +18455,11 @@ function decide(input) {
   const overrides = activeOverrides(state.overrides, now);
   const grants = activeGrants(state.grants, now);
   const allowance = roundCents(input.allowance + grantTotal(grants));
+  const resumeLine = roundCents(allowance - Math.min(headroom, allowance / 2));
   const byKey = new Map(workflows.map((w) => [key(w.repo, w.id), w]));
   const allowListed = (w) => input.allowList.some((e) => matches(e, w, owner));
   const overridden = (w) => overrides.some((o) => matches(o.match, w, owner));
-  const status = roundCents(spend) > roundCents(allowance) ? "over" : roundCents(spend) <= roundCents(allowance - headroom) ? "under" : "holding";
+  const status = roundCents(spend) > roundCents(allowance) ? "over" : roundCents(spend) <= resumeLine ? "under" : "holding";
   const toResume = [];
   const stillPaused = [];
   const dropped = [];

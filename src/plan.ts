@@ -10,7 +10,10 @@ export interface DecideInput {
   spend: number;
   /** Base allowance from the configured rate. Active grants in the state are added to it. */
   allowance: number;
-  /** Resume only once spend <= allowance - headroom. */
+  /**
+   * Resume only once spend <= allowance - headroom. Capped at half the allowance, so a small
+   * allowance (day 1 of a month, at a low rate) can still resume what last month paused.
+   */
   headroom: number;
   /** Every workflow in every governed repo whose listing succeeded. */
   workflows: Workflow[];
@@ -70,6 +73,7 @@ export function decide(input: DecideInput): Decision {
   const overrides = activeOverrides(state.overrides, now);
   const grants = activeGrants(state.grants, now);
   const allowance = roundCents(input.allowance + grantTotal(grants));
+  const resumeLine = roundCents(allowance - Math.min(headroom, allowance / 2));
   const byKey = new Map(workflows.map((w) => [key(w.repo, w.id), w]));
 
   const allowListed = (w: Workflow) => input.allowList.some((e) => matches(e, w, owner));
@@ -78,7 +82,7 @@ export function decide(input: DecideInput): Decision {
   const status: Status =
     roundCents(spend) > roundCents(allowance)
       ? "over"
-      : roundCents(spend) <= roundCents(allowance - headroom)
+      : roundCents(spend) <= resumeLine
         ? "under"
         : "holding";
 

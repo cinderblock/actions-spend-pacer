@@ -95,6 +95,14 @@ describe("decide: resuming and bookkeeping", () => {
     expect(d.toPause).toEqual([]);
   });
 
+  test("headroom is capped at half the allowance, so day 1 of a small budget resumes", () => {
+    // $12/month on day 1 of a 31-day month: allowance $0.39, below the $0.50 headroom.
+    const d = decide(base({ allowance: 0.39, spend: 0.1, workflows: [ci, mine], state }));
+    expect(d.status).toBe("under");
+    expect(d.toResume.map((e) => e.workflowId)).toEqual([1]);
+    expect(decide(base({ allowance: 0.39, spend: 0.2, workflows: [ci, mine], state })).status).toBe("holding");
+  });
+
   test("holding inside headroom: keeps paused", () => {
     const d = decide(base({ spend: 10.6, workflows: [ci, mine], state }));
     expect(d.status).toBe("holding");
