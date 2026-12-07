@@ -291,7 +291,7 @@ Idea: have ops `renovate.yml` also run when the dependency dashboard (ops#11) is
 user, so a tick acts at once. It's an ops change: belongs to the ops/Renovate work, needs the
 user's yes on the exact diff. Each run processes the whole ops repo, not only the ticked item.
 
-Draft (2026-12-07, awaiting yes; not applied). Dashboard is ops#11, author
+Applied 2026-12-07 (user yes): ops `4e9bcc6e`, pushed; no ops workflow runs on that path. Dashboard is ops#11, author
 `cinderblock-renovate[bot]`, boxes look like `- [ ] <!-- approve-branch=… -->`. An ops-only run
 takes ~2 min (≈ $0.012). The job filter skips Renovate's own dashboard rewrites (no loop) and the
 pacer's status issue (different author):
@@ -358,9 +358,10 @@ Plus the header comment: "a dashboard tick" joins the ops-only runs.
 
 ## Open questions for the user
 
-1. **Spenders-only policy?** The dry run would pause $0 repos too (e.g. the upptime monitor).
-   An optional `pause-scope: spenders` (only repos with net spend this month) would target
-   runaways and leave quiet repos alone. User said "all, until we decide otherwise"; not built.
+1. ~~Spenders-only policy?~~ Answered 2026-12-07 ("do it"): `pause-scope: spenders` is the
+   default (`9de1f73`): only repos that ran Actions minutes this month (any measure) are paused.
+   Simulated over-budget day (`--daily-rate 0.01`, read-only): 18 workflows in 7 repos would
+   pause, 18 in quiet repos left alone.
 2. **Where state + detailed notifications live** given the public-repo privacy issue:
    Options laid out to the user 2026-11-11:
    (A) issue in a new private repo, e.g. `actions-spend-pacer-state`, Actions off there
