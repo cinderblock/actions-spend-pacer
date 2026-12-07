@@ -1,5 +1,5 @@
 name: Actions Spend Pacer
-description: Keep GitHub Actions spend on a running daily allowance by pausing and resuming workflows in your private repos.
+description: "Pace GitHub Actions spend or free minutes: pause and resume private-repo workflows on an allowance that grows each day."
 author: cinderblock
 branding:
   icon: clock
@@ -49,7 +49,7 @@ inputs:
     description: IANA zone for times in reports, e.g. America/Los_Angeles. UTC is shown alongside.
     default: UTC
   redact:
-    description: "`auto` (redact when the running repo is public), `true` or `false`. Redaction replaces private repo and workflow names with opaque labels in logs, summaries and the status issue."
+    description: "`auto` (redact when the running repo is public), `true`, or `false`. Redaction replaces private repo and workflow names with opaque labels in logs, summaries, and the status issue."
     default: auto
   github-token:
     description: Token for the status issue (if state-repo is this repo) and keepalive. Needs issues:write and actions:write.
@@ -64,7 +64,7 @@ inputs:
     description: How long ticking "Run ... for Nh" in the status issue lets a paused workflow run.
     default: "4"
   state-redact:
-    description: "`auto` (show real names in the status issue only when state-repo is a private repo other than this one), `true` or `false`."
+    description: "`auto` follows `redact` when the status issue is in this repo, and otherwise redacts only if state-repo is public. Or `true`, or `false`."
     default: auto
   state-issue-title:
     description: Title for the status issue created on the first live run.
@@ -81,9 +81,9 @@ inputs:
 
 outputs:
   status:
-    description: "`over`, `under` or `holding`."
+    description: "`over`, `under`, or `holding`."
   spend:
-    description: Month-to-date net Actions spend, USD.
+    description: Month-to-date Actions usage for the configured measure (net or gross), USD.
   allowance:
     description: Allowance at this run, USD.
   paused-count:

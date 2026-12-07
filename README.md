@@ -1,31 +1,31 @@
 # Actions Spend Pacer
 
-Keep your GitHub Actions bill on a **running allowance** instead of finding out at the end of
-the month. Every few hours the pacer compares month-to-date **net** Actions spend (after
-included minutes and discounts) with an allowance that grows each day, by default **$1 × the
-day of the month**:
+Keep your GitHub Actions bill, or your plan's included minutes, on a **running allowance**
+instead of running out mid-month or finding a surprise bill. Every few hours the pacer
+compares month-to-date usage (by default **net** billed spend, or **gross** free-quota use)
+with an allowance that grows each day, by default **$1 × the UTC day of the month**:
 
-- **Over the allowance:** it disables the workflows in your private repos. Runs already in
-  progress finish.
-- **Back under** (the allowance keeps growing; spend stops): it re-enables **only the
-  workflows it disabled itself**. Anything you disabled by hand stays disabled.
-- **New month:** spend resets, so everything it paused comes back.
+- **Over the allowance:** it disables the workflows in private repos that ran Actions minutes
+  this month (or in every private repo, with `pause-scope: all`). Runs already in progress
+  finish.
+- **Back under** by at least `resume-headroom` ($0.50 by default, so it doesn't flap): it
+  re-enables **only the workflows it disabled itself**. Anything you disabled by hand stays
+  disabled.
+- **New month (UTC):** usage resets, so everything it paused comes back on the next run.
 
 It's a pace limit that sits in front of GitHub's own budget "stop usage" setting, which is a
-hard wall: once that trips, every hosted job stops until the month resets.
-
-> **Status:** pre-release. Not yet published to the Marketplace.
+hard wall: once that trips, every metered hosted job stops until the month resets.
 
 ### Pacing the free quota instead of the bill
 
 By default the pacer watches **net** spend, so it does nothing while the plan's included
 minutes last. To make the included minutes last the whole month instead, set
-`measure: gross` and `monthly-budget` to the quota's value:
+`measure: gross` and use `monthly-budget` (instead of `daily-rate`) set to the quota's value:
 
 | Plan | Included minutes | `monthly-budget` |
 | --- | --- | --- |
 | GitHub Free | 2,000 | `12` |
-| GitHub Pro | 3,000 | `18` |
+| GitHub Pro or Team | 3,000 | `18` |
 
 (At $0.006 per Linux minute. Windows and macOS minutes cost more, so they use the quota
 faster.) `gross` counts runner minutes in private repos at list price. Public-repo minutes
@@ -54,7 +54,7 @@ to run and doesn't eat into the spend it's watching. Create a public repo (e.g.
 `you/spend-pacer`).
 
 > [!IMPORTANT]
-> In a public repo, logs, job summaries and issues are public. The pacer **redacts private
+> In a public repo, logs, job summaries, and issues are public. The pacer **redacts private
 > repo and workflow names by default** (`redact: auto`) and shows opaque labels like
 > `repo-3f9a2c workflow 413747252` instead.
 
@@ -69,7 +69,7 @@ to run and doesn't eat into the spend it's watching. Create a public repo (e.g.
 | Repository access | **All repositories**, or **Only select repositories** with the private repos to govern |
 | **Repositories** tab → Add permissions → **Actions** | **Read and write** |
 | **Account** tab → Add permissions → **Plan** | **Read-only** (user accounts; this is the billing usage API) |
-| Organization permissions → **Administration** | **Read-only** (org owners only, instead of Plan) |
+| **Organization permissions** → **Administration** | **Read-only** (org owners only, instead of Plan; also set `owner-type: org`) |
 
 Nothing else. In particular **no Contents** and **no repo Administration**.
 
@@ -92,7 +92,7 @@ jobs:
   pace:
     uses: cinderblock/actions-spend-pacer/.github/workflows/pacer.yml@v1
     with:
-      daily-rate: "1.00"   # or monthly-budget: "30"
+      daily-rate: "1.00"   # or instead: monthly-budget: "30"
       mode: dry-run        # switch to live once the dry runs look right
       timezone: America/Los_Angeles
     secrets:
@@ -100,10 +100,12 @@ jobs:
 ```
 
 Run it by hand once (**Actions → Spend pacer → Run workflow**) and read the job summary. It
-lists exactly what would be paused. When it looks right, set `mode: live`.
+shows your usage, the allowance, how many repos and workflows it governs, and, if you're over,
+exactly what would be paused. When it looks right, set `mode: live`.
 
 Or use the action directly as a step: `uses: cinderblock/actions-spend-pacer@v1` with the same
-inputs (see [action.yml](action.yml)).
+inputs (see [action.yml](action.yml)). There, `state-token` and `webhook-url` go under `with:`
+rather than `secrets:`.
 
 ## How state is kept
 
@@ -140,8 +142,9 @@ The status issue ends with a **Controls** list you can use from your phone:
 - `- [x] Override <match> until <time>`, one per active override. Untick it to end the
   override; the next run pauses the workflow again if the account is still over.
 
-Ticks take effect on the next scheduled run, not instantly. If a tick lands while a run is
-writing the issue, the run can overwrite it; tick again.
+Ticks take effect on the next run, scheduled or started by hand with **Run workflow**. In a
+public status issue the boxes carry opaque labels; use a private `state-repo` to see real
+names. If a tick lands while a run is writing the issue, the run can overwrite it; tick again.
 
 ### Overrides
 
@@ -170,7 +173,8 @@ bunx github:cinderblock/actions-spend-pacer grant 5 --reason "release week" \
 A grant counts only in the UTC billing month it was made, and any `--for` expiry ends it
 sooner. When it ends, the line drops back, and if spend is then over, the next run pauses
 again. Grants are bounded, so unlike an override they keep a runaway in check. To preview
-one without recording it, run `run --grant 5` (dry run).
+one without recording it, do a dry run with `--grant 5`
+(`bunx github:cinderblock/actions-spend-pacer run --grant 5 --owner you`).
 
 ## Inputs
 
@@ -182,7 +186,7 @@ See [action.yml](action.yml). The main ones:
 | `monthly-budget` | | Alternative: prorated monthly amount. |
 | `measure` | `net` | `gross` paces free-quota use instead of the bill (see above). |
 | `pause-scope` | `spenders` | `all` also pauses repos that ran nothing this month. |
-| `resume-headroom` | `0.50` | Resume only once spend is this far under the allowance. |
+| `resume-headroom` | `0.50` | Resume only once spend is this far under the allowance (at most half the allowance, so day 1 of a month always resumes). |
 | `repos` | `all-private` | Or a list of repo names. |
 | `allow-list` | | Never pause: `repo` or `repo/workflow.yml`, one per line. |
 | `mode` | `dry-run` | `live` to actually pause and resume. |

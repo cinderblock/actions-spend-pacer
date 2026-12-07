@@ -8,6 +8,10 @@ on:
       owner-type: { type: string, default: user }
       daily-rate: { type: string, required: false }
       monthly-budget: { type: string, required: false }
+      measure: { type: string, default: net }
+      pause-scope: { type: string, default: spenders }
+      control-hours: { type: string, default: "4" }
+      state-redact: { type: string, default: auto }
       resume-headroom: { type: string, default: "0.50" }
       repos: { type: string, default: all-private }
       allow-list: { type: string, required: false }
@@ -54,6 +58,10 @@ jobs:
           owner-type: ${{ inputs.owner-type }}
           daily-rate: ${{ inputs.daily-rate }}
           monthly-budget: ${{ inputs.monthly-budget }}
+          measure: ${{ inputs.measure }}
+          pause-scope: ${{ inputs.pause-scope }}
+          control-hours: ${{ inputs.control-hours }}
+          state-redact: ${{ inputs.state-redact }}
           resume-headroom: ${{ inputs.resume-headroom }}
           repos: ${{ inputs.repos }}
           allow-list: ${{ inputs.allow-list }}
