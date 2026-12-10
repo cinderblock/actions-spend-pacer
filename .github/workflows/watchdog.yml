@@ -32,10 +32,10 @@ jobs:
           token: ${{ secrets.PACER_TOKEN }}
           # Scheduled runs are live; a manual dispatch defaults to a dry run.
           mode: ${{ inputs.mode || 'live' }}
-          # Stay inside GitHub Free's included minutes all month: pace private-repo
-          # minutes at list price against the quota's value (2,000 min ≈ $12).
+          # Stay inside GitHub Pro's included minutes all month: pace private-repo
+          # minutes at list price against the quota's value (3,000 min ≈ $18).
           measure: gross
-          monthly-budget: "12"
+          monthly-budget: "18"
           resume-headroom: "0.50"
           timezone: America/Los_Angeles
           redact: auto
